@@ -1,6 +1,7 @@
-import express from 'express';
+import express, { Application } from 'express';
 import cors from 'cors';
-const app = express()
+import sendResponse from './utils/sendResponse';
+const app: Application = express()
 
 // middleware
 app.use(express.json())
@@ -10,10 +11,7 @@ app.use(cors({
 }))
 
 app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'hello world'
-  })
+  return sendResponse(res, true, 200, 'Root route')
 })
 
 export default app;
