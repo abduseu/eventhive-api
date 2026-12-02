@@ -2,12 +2,13 @@ import bcrypt from "bcryptjs";
 import { pool } from "../../config/db";
 import AppError from "../../utils/appError";
 import { ILogin, ISignup, TUserRole } from "./auth.interface";
+import jwt, { SignOptions } from "jsonwebtoken";
 
 // signup
 const signup = async (payload: ISignup) => {
     const { name, email, password } = payload;
 
-    // Default role: attendee
+
     const role: TUserRole = payload.role ?? "attendee";
 
     // Check valid role
@@ -60,7 +61,54 @@ const signup = async (payload: ISignup) => {
 
 // login
 const login = async (payload: ILogin) => {
-    return payload
+    const { email, password } = payload;
+
+    const result = await pool.query(
+        `SELECT * FROM users WHERE email = $1`,
+        [email]
+    );
+    const user = result.rows[0];
+
+    if (!user) {
+        throw new AppError(401, "Invalid email or password");
+    }
+
+    // match hashed password
+    const isPasswordMatched = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordMatched) {
+        throw new AppError(401, "Invalid email or password");
+    }
+
+    // JWT secret
+    const jwtSecret = process.env.JWT_SECRET;
+
+    if (!jwtSecret) {
+        throw new AppError(500, "JWT_SECRET is not configured");
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+        {
+            id: user.id,
+            role: user.role
+        },
+        jwtSecret,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN as SignOptions["expiresIn"]
+        }
+    );
+
+    // Return token and safe user information
+    return {
+        token,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        }
+    };
 };
 
 
