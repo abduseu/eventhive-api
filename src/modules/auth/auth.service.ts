@@ -1,13 +1,15 @@
-// signup
-const signup = async () => {
+import { ILogin, ISignup } from "./auth.interface";
 
+// signup
+const signup = async (payload: ISignup) => {
+    return payload
 };
 
 
 
 // login
-const login = async () => {
-
+const login = async (payload: ILogin) => {
+    return payload
 };
 
 
